@@ -12,6 +12,9 @@ const UsersPage = {
                     <p class="text-xs text-dark-200">Gestión de usuarios del bot</p>
                 </div>
                 <div class="flex gap-2">
+                    <button onclick="UsersPage.exportCSV()" class="btn-ghost flex items-center gap-2 text-xs">
+                        <i class="ri-download-line"></i>CSV
+                    </button>
                     <span class="badge badge-info" id="u-total-badge">--</span>
                 </div>
             </div>
@@ -109,8 +112,79 @@ const UsersPage = {
     prevPage() { this.currentOffset = Math.max(0, this.currentOffset - this.limit); this.loadUsers(); },
     nextPage() { this.currentOffset += this.limit; this.loadUsers(); },
 
-    viewUser(id) {
-        Toast.info(`Usuario: ${id}`);
+    async viewUser(id) {
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+        overlay.innerHTML = `
+            <div class="modal-content">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold">Usuario: ${id}</h3>
+                    <button onclick="this.closest('.modal-overlay').remove()" class="p-1 rounded-lg hover:bg-white/10">
+                        <i class="ri-close-line text-lg"></i>
+                    </button>
+                </div>
+                <div class="space-y-3" id="user-detail-content">
+                    <div class="skeleton h-8 w-full"></div>
+                    <div class="skeleton h-8 w-3/4"></div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        try {
+            const [premiumData] = await Promise.all([
+                API.premiumUser(id).catch(() => null),
+            ]);
+
+            const detailEl = document.getElementById('user-detail-content');
+            if (!detailEl) return;
+
+            const rows = [];
+            rows.push(this._detailRow('ID', id));
+
+            if (premiumData && !premiumData.error) {
+                const badgeClass = { active: 'badge-active', permanent: 'badge-permanent', expired: 'badge-expired' }[premiumData.status] || 'badge-warning';
+                const label = { active: 'Activo', permanent: 'Permanente', expired: 'Vencido' }[premiumData.status] || premiumData.status;
+                rows.push(this._detailRow('Premium', `<span class="badge ${badgeClass}">${label}</span>`));
+                if (premiumData.remaining) rows.push(this._detailRow('Tiempo restante', premiumData.remaining));
+                if (premiumData.expiresAt) rows.push(this._detailRow('Vence', new Date(premiumData.expiresAt).toLocaleString('es')));
+            } else {
+                rows.push(this._detailRow('Premium', '<span class="text-dark-300">No premium</span>'));
+            }
+
+            detailEl.innerHTML = rows.join('');
+        } catch (err) {
+            const detailEl = document.getElementById('user-detail-content');
+            if (detailEl) detailEl.innerHTML = `<p class="text-cyber-red text-xs">Error: ${err.message}</p>`;
+        }
+    },
+
+    _detailRow(label, value) {
+        return `<div class="flex items-center justify-between py-2 border-b border-white/5">
+            <span class="text-xs text-dark-200">${label}</span>
+            <span class="text-xs font-medium">${value}</span>
+        </div>`;
+    },
+
+    exportCSV() {
+        const rows = document.querySelectorAll('#users-tbody tr');
+        if (!rows.length) return;
+        let csv = 'ID,Nombre,Numero,Conectado,Cantidad\n';
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 5) {
+                csv += Array.from(cells).slice(0, 5).map(c => '"' + c.textContent.trim().replace(/"/g, '""') + '"').join(',') + '\n';
+            }
+        });
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `usuarios_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        Toast.success('CSV descargado');
     },
 
     esc(str) {

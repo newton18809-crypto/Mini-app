@@ -60,9 +60,24 @@ const SystemPage = {
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="sys-bot-status"></div>
             </div>
 
-            <div class="glass-card rounded-2xl p-5 animate-fade-up" style="animation-delay:0.2s">
-                <h3 class="font-semibold text-sm mb-4"><i class="ri-wifi-line mr-1 text-cyber-blue"></i>Sesiones activas</h3>
-                <div id="sys-sessions" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-fade-up" style="animation-delay:0.2s">
+                <div class="glass-card rounded-2xl p-5">
+                    <h3 class="font-semibold text-sm mb-4"><i class="ri-wifi-line mr-1 text-cyber-blue"></i>Sesiones activas</h3>
+                    <div id="sys-sessions" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <h3 class="font-semibold text-sm mb-4"><i class="ri-link mr-1 text-cyber-green"></i>WebSocket</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-dark-200">Conexiones activas</span>
+                            <span class="text-lg font-bold text-cyber-green" id="sys-ws-count">--</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-dark-200">Estado</span>
+                            <span class="badge badge-active" id="sys-ws-status"><i class="ri-pulse-line mr-1"></i>Conectado</span>
+                        </div>
+                    </div>
+                </div>
             </div>
         `;
 
@@ -88,6 +103,11 @@ const SystemPage = {
         document.getElementById('sys-ram-detail').textContent = `${sys.memory?.used} / ${sys.memory?.total}`;
         document.getElementById('sys-uptime').textContent = sys.uptime?.process || '--';
         document.getElementById('sys-os-uptime').textContent = sys.uptime?.system || '--';
+
+        const wsCountEl = document.getElementById('sys-ws-count');
+        if (wsCountEl && sys.wsConnections !== undefined) {
+            wsCountEl.textContent = sys.wsConnections;
+        }
 
         const infoList = document.getElementById('sys-info-list');
         infoList.innerHTML = this._infoRows([

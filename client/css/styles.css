@@ -299,6 +299,52 @@
     width: 100%;
 }
 
+/* Sidebar backdrop (mobile) */
+.sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 45;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+.sidebar-backdrop.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Log level buttons */
+.log-level-btn {
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.05);
+    color: #94a3b8;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.log-level-btn:hover { background: rgba(255,255,255,0.1); }
+.log-level-btn.active { background: rgba(139,92,246,0.2); color: #a78bfa; border-color: rgba(139,92,246,0.3); }
+.log-level-btn[data-level="ERROR"].active { background: rgba(239,68,68,0.2); color: #ef4444; border-color: rgba(239,68,68,0.3); }
+.log-level-btn[data-level="WARN"].active { background: rgba(245,158,11,0.2); color: #f59e0b; border-color: rgba(245,158,11,0.3); }
+.log-level-btn[data-level="SECURITY"].active { background: rgba(6,182,212,0.2); color: #06b6d4; border-color: rgba(6,182,212,0.3); }
+
+/* Select glass */
+.select-glass {
+    background: rgba(15,23,42,0.6);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: white;
+    outline: none;
+    cursor: pointer;
+}
+.select-glass option { background: #0f172a; color: white; }
+
 /* Responsive */
 @media (max-width: 1024px) {
     #sidebar {

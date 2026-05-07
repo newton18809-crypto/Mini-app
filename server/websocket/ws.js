@@ -7,11 +7,14 @@ const premiumService = require('../services/premiumService');
 let wss = null;
 const clients = new Set();
 
+function getActiveConnections() {
+    return clients.size;
+}
+
 function init(server) {
     wss = new WebSocketServer({ server, path: '/ws' });
 
     wss.on('connection', (ws, req) => {
-        // Validate token from query string
         const url = new URL(req.url, 'http://localhost');
         const token = url.searchParams.get('token');
 
@@ -22,24 +25,38 @@ function init(server) {
 
         clients.add(ws);
         logger.info(`WebSocket client connected (total: ${clients.size})`);
+        broadcastConnectionCount();
 
         ws.on('close', () => {
             clients.delete(ws);
             logger.info(`WebSocket client disconnected (total: ${clients.size})`);
+            broadcastConnectionCount();
         });
 
         ws.on('error', () => {
             clients.delete(ws);
         });
 
+        ws.on('message', (raw) => {
+            try {
+                const msg = JSON.parse(raw);
+                if (msg.type === 'ping') sendTo(ws, 'pong', { ts: Date.now() });
+            } catch {}
+        });
+
         // Send initial data
-        sendTo(ws, 'system', systemService.getSystemStats());
+        const sysStats = systemService.getSystemStats();
+        sysStats.wsConnections = clients.size;
+        sendTo(ws, 'system', sysStats);
+        sendTo(ws, 'connections', { count: clients.size });
     });
 
     // Broadcast system stats every 5 seconds
     setInterval(() => {
         if (clients.size === 0) return;
-        broadcast('system', systemService.getSystemStats());
+        const stats = systemService.getSystemStats();
+        stats.wsConnections = clients.size;
+        broadcast('system', stats);
     }, 5000);
 
     // Broadcast dashboard stats every 15 seconds
@@ -72,4 +89,8 @@ function broadcast(type, data) {
     }
 }
 
-module.exports = { init, broadcast };
+function broadcastConnectionCount() {
+    broadcast('connections', { count: clients.size });
+}
+
+module.exports = { init, broadcast, getActiveConnections };

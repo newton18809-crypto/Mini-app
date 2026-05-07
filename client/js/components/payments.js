@@ -10,6 +10,9 @@ const PaymentsPage = {
                     <h2 class="text-lg font-bold">Pagos</h2>
                     <p class="text-xs text-dark-200">Historial de pagos con Telegram Stars</p>
                 </div>
+                <button onclick="PaymentsPage.exportCSV()" class="btn-ghost flex items-center gap-2 text-xs">
+                    <i class="ri-download-line"></i>CSV
+                </button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 animate-fade-up" style="animation-delay:0.05s">
@@ -124,4 +127,30 @@ const PaymentsPage = {
 
     prevPage() { this.currentOffset = Math.max(0, this.currentOffset - this.limit); this.loadList(); },
     nextPage() { this.currentOffset += this.limit; this.loadList(); },
+
+    exportCSV() {
+        const rows = document.querySelectorAll('#payments-tbody tr');
+        if (!rows.length) return;
+        let csv = 'ID_Cargo,Usuario,User_ID,Stars,Plan,Fecha\n';
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 5) {
+                const chargeId = cells[0]?.textContent?.trim() || '';
+                const userName = cells[1]?.querySelector('.font-medium')?.textContent?.trim() || '';
+                const userId = cells[1]?.querySelector('.text-dark-300')?.textContent?.replace('ID: ', '')?.trim() || '';
+                const stars = cells[2]?.textContent?.trim() || '';
+                const plan = cells[3]?.textContent?.trim() || '';
+                const date = cells[4]?.textContent?.trim() || '';
+                csv += [chargeId, userName, userId, stars, plan, date].map(v => '"' + v.replace(/"/g, '""') + '"').join(',') + '\n';
+            }
+        });
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `pagos_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        Toast.success('CSV descargado');
+    },
 };

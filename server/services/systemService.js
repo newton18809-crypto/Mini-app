@@ -132,4 +132,36 @@ function formatUptime(seconds) {
     return parts.join(' ');
 }
 
-module.exports = { getSystemStats, getBotStatus, getLogs };
+function getFilteredLogs(type = 'app', lines = 100, level = '', search = '') {
+    const logDir = path.join(__dirname, '..', '..', 'logs');
+    const logFile = type === 'security'
+        ? path.join(logDir, 'security.log')
+        : path.join(logDir, 'app.log');
+
+    if (!fs.existsSync(logFile)) return { logs: [], total: 0 };
+
+    try {
+        const content = fs.readFileSync(logFile, 'utf8');
+        let allLines = content.split('\n').filter(Boolean);
+        const total = allLines.length;
+
+        if (level) {
+            const lvl = level.toUpperCase();
+            allLines = allLines.filter(l => l.includes(`[${lvl}]`));
+        }
+        if (search) {
+            const s = search.toLowerCase();
+            allLines = allLines.filter(l => l.toLowerCase().includes(s));
+        }
+
+        return {
+            logs: allLines.slice(-lines).reverse(),
+            total,
+            filtered: allLines.length,
+        };
+    } catch {
+        return { logs: [], total: 0, filtered: 0 };
+    }
+}
+
+module.exports = { getSystemStats, getBotStatus, getLogs, getFilteredLogs };

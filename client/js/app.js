@@ -171,6 +171,8 @@ const App = {
 
         // Close mobile sidebar
         document.getElementById('sidebar').classList.remove('open');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (backdrop) backdrop.classList.remove('active');
     },
 
     refresh() {
@@ -179,7 +181,21 @@ const App = {
     },
 
     toggleSidebar() {
-        document.getElementById('sidebar').classList.toggle('open');
+        const sidebar = document.getElementById('sidebar');
+        sidebar.classList.toggle('open');
+        let backdrop = document.getElementById('sidebar-backdrop');
+        if (sidebar.classList.contains('open')) {
+            if (!backdrop) {
+                backdrop = document.createElement('div');
+                backdrop.id = 'sidebar-backdrop';
+                backdrop.className = 'sidebar-backdrop';
+                backdrop.onclick = () => this.toggleSidebar();
+                document.body.appendChild(backdrop);
+            }
+            backdrop.classList.add('active');
+        } else if (backdrop) {
+            backdrop.classList.remove('active');
+        }
     },
 
     // WebSocket
@@ -196,6 +212,8 @@ const App = {
             this.ws.onopen = () => {
                 console.log('[WS] Connected');
                 clearTimeout(this.wsReconnectTimer);
+                const wsInd = document.getElementById('ws-indicator');
+                if (wsInd) { wsInd.classList.remove('text-cyber-red'); wsInd.classList.add('text-cyber-green'); wsInd.title = 'WS Conectado'; }
             };
 
             this.ws.onmessage = (event) => {
@@ -208,6 +226,8 @@ const App = {
 
             this.ws.onclose = () => {
                 console.log('[WS] Disconnected');
+                const wsInd = document.getElementById('ws-indicator');
+                if (wsInd) { wsInd.classList.remove('text-cyber-green'); wsInd.classList.add('text-cyber-red'); wsInd.title = 'WS Desconectado'; }
                 this.wsReconnectTimer = setTimeout(() => this.connectWs(), 5000);
             };
 

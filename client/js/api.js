@@ -93,7 +93,12 @@ const API = {
     // System
     systemStats() { return this.get('/system/stats'); },
     botStatus() { return this.get('/system/bot-status'); },
-    logs(type = 'app', lines = 100) { return this.get(`/system/logs?type=${type}&lines=${lines}`); },
+    logs(type = 'app', lines = 100, level = '', search = '') {
+        let url = `/system/logs?type=${type}&lines=${lines}`;
+        if (level) url += `&level=${encodeURIComponent(level)}`;
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+        return this.get(url);
+    },
 
     // Files
     fileList(path = '') { return this.get(`/files/list?path=${encodeURIComponent(path)}`); },

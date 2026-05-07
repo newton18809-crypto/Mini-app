@@ -60,7 +60,7 @@ const DashboardPage = {
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-fade-up" style="animation-delay:0.2s">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 animate-fade-up" style="animation-delay:0.2s">
                 <div class="glass-card rounded-2xl p-5">
                     <div class="flex items-center justify-between mb-4">
                         <h3 class="font-semibold text-sm">Vencen pronto</h3>
@@ -74,6 +74,28 @@ const DashboardPage = {
                         <span class="badge badge-info"><i class="ri-trophy-line mr-1"></i>Top 5</span>
                     </div>
                     <div id="d-top-referrers" class="space-y-2 max-h-48 overflow-y-auto scrollbar-thin"></div>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-semibold text-sm"><i class="ri-pulse-line mr-1 text-cyber-green"></i>Sistema</h3>
+                        <span class="badge badge-active" id="d-ws-badge"><i class="ri-wifi-line mr-1"></i>--</span>
+                    </div>
+                    <div class="space-y-3">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1"><span class="text-dark-200">CPU</span><span id="d-sys-cpu">--%</span></div>
+                            <div class="progress-bar"><div class="progress-bar-fill bg-cyber-green" id="d-sys-cpu-bar" style="width:0%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1"><span class="text-dark-200">RAM</span><span id="d-sys-ram">--%</span></div>
+                            <div class="progress-bar"><div class="progress-bar-fill bg-accent" id="d-sys-ram-bar" style="width:0%"></div></div>
+                        </div>
+                        <div class="flex justify-between text-xs pt-1 border-t border-white/5">
+                            <span class="text-dark-200">Uptime</span><span id="d-sys-uptime">--</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-dark-200">WS Conexiones</span><span id="d-sys-ws">--</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         `;
@@ -169,6 +191,20 @@ const DashboardPage = {
             this.setVal('d-premium-active', (data.premium?.active || 0) + (data.premium?.permanent || 0));
             this.setVal('d-total-stars', data.payments?.totalStars || 0);
             this.setVal('d-total-referrals', data.referrals?.total || 0);
+        }
+        if (type === 'system') {
+            this.setVal('d-sys-cpu', (data.cpu?.usage || 0) + '%');
+            this.setVal('d-sys-ram', (data.memory?.usagePercent || 0) + '%');
+            this.setVal('d-sys-uptime', data.uptime?.process || '--');
+            this.setVal('d-sys-ws', data.wsConnections || 0);
+            const cpuBar = document.getElementById('d-sys-cpu-bar');
+            const ramBar = document.getElementById('d-sys-ram-bar');
+            if (cpuBar) cpuBar.style.width = (data.cpu?.usage || 0) + '%';
+            if (ramBar) ramBar.style.width = (data.memory?.usagePercent || 0) + '%';
+        }
+        if (type === 'connections') {
+            this.setVal('d-sys-ws', data.count || 0);
+            this.setVal('d-ws-badge', (data.count || 0) + ' WS');
         }
     },
 };
