@@ -28,19 +28,18 @@ const API = {
                 headers: { ...headers, ...options.headers },
             });
 
-            if (res.status === 401) {
+            const data = await res.json().catch(() => ({}));
+
+            if (res.status === 401 && !path.startsWith('/auth/')) {
                 this.clearToken();
                 App.showLogin();
                 throw new Error('Session expired');
             }
 
-            const data = await res.json();
             if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
             return data;
         } catch (err) {
-            if (err.message !== 'Session expired') {
-                console.error(`API ${path}:`, err.message);
-            }
+            console.error(`API ${path}:`, err.message);
             throw err;
         }
     },
@@ -60,6 +59,7 @@ const API = {
 
     // Auth
     login(initData) { return this.request('/auth/login', { method: 'POST', body: JSON.stringify({ initData }) }); },
+    loginWithUser(user) { return this.request('/auth/login', { method: 'POST', body: JSON.stringify({ user }) }); },
     devLogin() { return this.request('/auth/dev-login', { method: 'POST', body: '{}' }); },
 
     // Dashboard

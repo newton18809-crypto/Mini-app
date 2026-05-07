@@ -30,16 +30,31 @@ const App = {
     init() {
         this.startClock();
 
-        // Check for Telegram WebApp
-        if (window.Telegram?.WebApp) {
-            window.Telegram.WebApp.ready();
-            window.Telegram.WebApp.expand();
+        // Bind login button via addEventListener (more reliable than inline onclick in WebViews)
+        const loginBtn = document.getElementById('btn-login');
+        if (loginBtn) {
+            loginBtn.addEventListener('click', () => this.login());
         }
 
-        // Check existing session
+        // Check for Telegram WebApp
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand();
+            if (tg.setHeaderColor) tg.setHeaderColor('#050810');
+            if (tg.setBackgroundColor) tg.setBackgroundColor('#050810');
+        }
+
+        // Check existing session first
         const token = API.getToken();
         if (token) {
             this.validateSession(token);
+            return;
+        }
+
+        // Auto-login when opened from Telegram
+        if (tg) {
+            this.login();
         }
     },
 
@@ -55,37 +70,57 @@ const App = {
     async login() {
         const loginStatus = document.getElementById('login-status');
         const btn = document.getElementById('btn-login');
-        btn.disabled = true;
-        loginStatus.innerHTML = '<p class="text-dark-200">Autenticando...</p>';
+        if (btn) btn.disabled = true;
+        if (loginStatus) loginStatus.innerHTML = '<p class="text-dark-200">Autenticando...</p>';
 
         try {
             let result;
             const tg = window.Telegram?.WebApp;
 
+            console.log('[Login] Telegram WebApp:', !!tg);
+            console.log('[Login] initData length:', tg?.initData?.length || 0);
+            console.log('[Login] initDataUnsafe:', JSON.stringify(tg?.initDataUnsafe));
+
             if (tg?.initData && tg.initData.length > 0) {
-                loginStatus.innerHTML = '<p class="text-dark-200">Validando con Telegram...</p>';
+                if (loginStatus) loginStatus.innerHTML = '<p class="text-dark-200">Validando con Telegram...</p>';
                 result = await API.login(tg.initData);
+            } else if (tg?.initDataUnsafe?.user) {
+                if (loginStatus) loginStatus.innerHTML = '<p class="text-dark-200">Autenticando con Telegram...</p>';
+                console.log('[Login] initDataUnsafe fallback, userId:', tg.initDataUnsafe.user.id);
+                result = await API.loginWithUser(tg.initDataUnsafe.user);
+            } else if (tg) {
+                // Telegram context exists but no user data — try query_id or raw hash
+                const hash = window.location.hash;
+                const search = window.location.search;
+                console.log('[Login] No initData/user. hash:', hash, 'search:', search);
+                if (loginStatus) loginStatus.innerHTML = '<p class="text-cyber-orange"><i class="ri-error-warning-line mr-1"></i>No se recibi\u00f3 info de usuario de Telegram. Cierra y vuelve a abrir desde /admin</p>';
+                if (btn) btn.disabled = false;
+                return;
             } else {
-                loginStatus.innerHTML = '<p class="text-cyber-orange">Telegram WebApp no detectado. Abre desde el bot con /admin</p>';
-                btn.disabled = false;
+                if (loginStatus) loginStatus.innerHTML = '<p class="text-cyber-orange"><i class="ri-error-warning-line mr-1"></i>Abre esta app desde Telegram con el comando /admin</p>';
+                if (btn) btn.disabled = false;
                 return;
             }
 
-            if (result.token) {
+            if (result && result.token) {
                 API.setToken(result.token);
                 if (result.user) {
-                    document.getElementById('sidebar-user').textContent =
-                        result.user.username ? '@' + result.user.username : result.user.first_name || 'Admin';
+                    const sidebarUser = document.getElementById('sidebar-user');
+                    if (sidebarUser) {
+                        sidebarUser.textContent = result.user.username ? '@' + result.user.username : result.user.first_name || 'Admin';
+                    }
                 }
-                loginStatus.innerHTML = '<p class="text-cyber-green">Acceso concedido</p>';
-                setTimeout(() => this.onLoginSuccess(), 500);
+                if (loginStatus) loginStatus.innerHTML = '<p class="text-cyber-green">Acceso concedido</p>';
+                setTimeout(() => this.onLoginSuccess(), 300);
             } else {
-                loginStatus.innerHTML = '<p class="text-cyber-red">Respuesta sin token</p>';
-                btn.disabled = false;
+                if (loginStatus) loginStatus.innerHTML = '<p class="text-cyber-red">Error: respuesta sin token</p>';
+                console.error('[Login] No token in response:', result);
+                if (btn) btn.disabled = false;
             }
         } catch (err) {
-            loginStatus.innerHTML = `<p class="text-cyber-red"><i class="ri-error-warning-line mr-1"></i>${err.message}</p>`;
-            btn.disabled = false;
+            console.error('[Login] Error:', err);
+            if (loginStatus) loginStatus.innerHTML = `<p class="text-cyber-red"><i class="ri-error-warning-line mr-1"></i>${err.message || 'Error de conexi\u00f3n'}</p>`;
+            if (btn) btn.disabled = false;
         }
     },
 

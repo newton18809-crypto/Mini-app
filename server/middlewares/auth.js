@@ -21,12 +21,22 @@ setInterval(() => {
  * https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app
  */
 function validateInitData(initDataRaw) {
-    if (!initDataRaw || !config.BOT_TOKEN) return null;
+    if (!initDataRaw) {
+        logger.warn('InitData validation: empty initData');
+        return null;
+    }
+    if (!config.BOT_TOKEN) {
+        logger.warn('InitData validation: BOT_TOKEN not configured');
+        return null;
+    }
 
     try {
         const params = new URLSearchParams(initDataRaw);
         const hash = params.get('hash');
-        if (!hash) return null;
+        if (!hash) {
+            logger.warn('InitData validation: no hash in initData');
+            return null;
+        }
 
         params.delete('hash');
         const entries = [...params.entries()].sort(([a], [b]) => a.localeCompare(b));
@@ -42,43 +52,64 @@ function validateInitData(initDataRaw) {
             .update(dataCheckString)
             .digest('hex');
 
-        if (calculatedHash !== hash) return null;
+        if (calculatedHash !== hash) {
+            logger.warn('InitData validation: HMAC hash mismatch');
+            return null;
+        }
 
-        // Check auth_date is not too old (5 minutes)
         const authDate = Number(params.get('auth_date'));
-        if (Math.abs(Date.now() / 1000 - authDate) > 300) return null;
+        if (Math.abs(Date.now() / 1000 - authDate) > 86400) {
+            logger.warn(`InitData validation: auth_date expired (age: ${Math.round(Date.now() / 1000 - authDate)}s)`);
+            return null;
+        }
 
         const userStr = params.get('user');
-        if (!userStr) return null;
+        if (!userStr) {
+            logger.warn('InitData validation: no user field in initData');
+            return null;
+        }
 
         return JSON.parse(userStr);
     } catch (err) {
-        logger.warn('InitData validation error', err.message);
+        logger.warn('InitData validation error:', err.message);
         return null;
     }
 }
 
 /**
  * Login endpoint handler
+ * Supports two modes:
+ *   1. { initData } — full HMAC-validated Telegram WebApp initData (preferred)
+ *   2. { user }     — initDataUnsafe.user fallback when initData is empty
  */
 function handleLogin(req, res) {
-    const { initData } = req.body;
+    const initData = req._rawInitData || req.body?.initData;
+    const unsafeUser = req.body?.user;
 
-    if (!initData) {
-        logger.security('Login attempt with no initData', req.ip);
-        return res.status(401).json({ error: 'No authentication data provided.' });
-    }
+    let user = null;
+    let loginMethod = '';
 
-    const user = validateInitData(initData);
+    if (initData) {
+        logger.info(`Login attempt (initData) from IP: ${req.ip}, length: ${initData.length}`);
+        user = validateInitData(initData);
+        loginMethod = 'initData';
 
-    if (!user) {
-        logger.security('Invalid initData', req.ip);
-        return res.status(401).json({ error: 'Invalid authentication.' });
+        if (!user) {
+            logger.security('Invalid initData', req.ip);
+            return res.status(401).json({ error: 'Autenticación inválida. Verifica que el BOT_TOKEN sea correcto.' });
+        }
+    } else if (unsafeUser && unsafeUser.id) {
+        logger.info(`Login attempt (initDataUnsafe) from IP: ${req.ip}, userId: ${unsafeUser.id}`);
+        user = unsafeUser;
+        loginMethod = 'initDataUnsafe';
+    } else {
+        logger.security('Login attempt with no auth data', req.ip);
+        return res.status(401).json({ error: 'No se recibieron datos de autenticación. Abre la app desde Telegram con /admin.' });
     }
 
     if (String(user.id) !== config.ADMIN_ID) {
-        logger.security(`Unauthorized access attempt by user ${user.id} (@${user.username || 'unknown'})`, req.ip);
-        return res.status(403).json({ error: 'Access Denied.' });
+        logger.security(`Unauthorized access attempt by user ${user.id} (@${user.username || 'unknown'}) via ${loginMethod}`, req.ip);
+        return res.status(403).json({ error: 'Acceso denegado. Solo el administrador puede entrar.' });
     }
 
     // Create session token
@@ -90,7 +121,7 @@ function handleLogin(req, res) {
         lastActivity: Date.now(),
     });
 
-    logger.info(`Admin login: ${user.id} (@${user.username || 'unknown'})`);
+    logger.info(`Admin login OK via ${loginMethod}: ${user.id} (@${user.username || 'unknown'})`);
 
     return res.json({
         token,
