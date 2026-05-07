@@ -305,7 +305,33 @@
         position: fixed;
         left: -280px;
         transition: left 0.3s ease;
+        z-index: 50;
     }
     #sidebar.open { left: 0; }
     .sidebar-text { display: inline; }
+}
+
+/* Mobile optimizations */
+@media (max-width: 640px) {
+    .stat-card { padding: 14px; }
+    .stat-card .text-2xl { font-size: 1.25rem; }
+    .glass-card { padding: 14px; }
+    .chart-container { height: 180px; }
+    #content { padding: 12px; }
+    #content .space-y-5 > * + * { margin-top: 12px; }
+    .data-table thead th { padding: 8px 10px; font-size: 10px; }
+    .data-table tbody td { padding: 8px 10px; font-size: 12px; }
+    .modal-content { padding: 16px; width: 95%; }
+    .toast { min-width: 220px; max-width: 300px; font-size: 12px; padding: 10px 12px; }
+    .code-viewer { font-size: 11px; padding: 12px; max-height: 350px; }
+    header.h-14 { height: 48px; }
+    header .text-sm { font-size: 13px; }
+}
+
+/* Telegram WebApp safe area */
+@supports (padding-top: env(safe-area-inset-top)) {
+    body {
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+    }
 }

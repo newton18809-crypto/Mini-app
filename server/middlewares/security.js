@@ -48,6 +48,9 @@ function apiRateLimiter() {
 // Sanitize input
 function sanitizeInput(req, _res, next) {
     if (req.body && typeof req.body === 'object') {
+        if (typeof req.body.initData === 'string') {
+            req._rawInitData = req.body.initData;
+        }
         sanitizeObject(req.body);
     }
     if (req.query && typeof req.query === 'object') {
