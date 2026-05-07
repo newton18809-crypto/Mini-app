@@ -21,12 +21,22 @@ setInterval(() => {
  * https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app
  */
 function validateInitData(initDataRaw) {
-    if (!initDataRaw || !config.BOT_TOKEN) return null;
+    if (!initDataRaw) {
+        logger.warn('InitData validation: empty initData');
+        return null;
+    }
+    if (!config.BOT_TOKEN) {
+        logger.warn('InitData validation: BOT_TOKEN not configured');
+        return null;
+    }
 
     try {
         const params = new URLSearchParams(initDataRaw);
         const hash = params.get('hash');
-        if (!hash) return null;
+        if (!hash) {
+            logger.warn('InitData validation: no hash in initData');
+            return null;
+        }
 
         params.delete('hash');
         const entries = [...params.entries()].sort(([a], [b]) => a.localeCompare(b));
@@ -42,18 +52,26 @@ function validateInitData(initDataRaw) {
             .update(dataCheckString)
             .digest('hex');
 
-        if (calculatedHash !== hash) return null;
+        if (calculatedHash !== hash) {
+            logger.warn('InitData validation: HMAC hash mismatch');
+            return null;
+        }
 
-        // Check auth_date is not too old (5 minutes)
         const authDate = Number(params.get('auth_date'));
-        if (Math.abs(Date.now() / 1000 - authDate) > 300) return null;
+        if (Math.abs(Date.now() / 1000 - authDate) > 86400) {
+            logger.warn(`InitData validation: auth_date expired (age: ${Math.round(Date.now() / 1000 - authDate)}s)`);
+            return null;
+        }
 
         const userStr = params.get('user');
-        if (!userStr) return null;
+        if (!userStr) {
+            logger.warn('InitData validation: no user field in initData');
+            return null;
+        }
 
         return JSON.parse(userStr);
     } catch (err) {
-        logger.warn('InitData validation error', err.message);
+        logger.warn('InitData validation error:', err.message);
         return null;
     }
 }
@@ -62,18 +80,20 @@ function validateInitData(initDataRaw) {
  * Login endpoint handler
  */
 function handleLogin(req, res) {
-    const { initData } = req.body;
+    const initData = req._rawInitData || req.body?.initData;
 
     if (!initData) {
         logger.security('Login attempt with no initData', req.ip);
-        return res.status(401).json({ error: 'No authentication data provided.' });
+        return res.status(401).json({ error: 'No se recibieron datos de autenticación. Abre la app desde Telegram con /admin.' });
     }
+
+    logger.info(`Login attempt from IP: ${req.ip}, initData length: ${initData.length}`);
 
     const user = validateInitData(initData);
 
     if (!user) {
         logger.security('Invalid initData', req.ip);
-        return res.status(401).json({ error: 'Invalid authentication.' });
+        return res.status(401).json({ error: 'Autenticación inválida. Verifica que abres la app desde el bot con /admin y que el BOT_TOKEN sea correcto.' });
     }
 
     if (String(user.id) !== config.ADMIN_ID) {

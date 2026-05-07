@@ -62,11 +62,18 @@ const App = {
             let result;
             const tg = window.Telegram?.WebApp;
 
+            console.log('[Login] Telegram WebApp detected:', !!tg);
+            console.log('[Login] initData present:', !!(tg?.initData), 'length:', tg?.initData?.length || 0);
+
             if (tg?.initData && tg.initData.length > 0) {
                 loginStatus.innerHTML = '<p class="text-dark-200">Validando con Telegram...</p>';
                 result = await API.login(tg.initData);
             } else {
-                loginStatus.innerHTML = '<p class="text-cyber-orange">Telegram WebApp no detectado. Abre desde el bot con /admin</p>';
+                const reason = !tg
+                    ? 'Telegram WebApp no disponible.'
+                    : 'No se recibieron datos de autenticaci\u00f3n (initData vac\u00edo).';
+                loginStatus.innerHTML = `<p class="text-cyber-orange"><i class="ri-error-warning-line mr-1"></i>${reason} Abre desde el bot con /admin</p>`;
+                console.warn('[Login]', reason);
                 btn.disabled = false;
                 return;
             }
@@ -81,9 +88,11 @@ const App = {
                 setTimeout(() => this.onLoginSuccess(), 500);
             } else {
                 loginStatus.innerHTML = '<p class="text-cyber-red">Respuesta sin token</p>';
+                console.error('[Login] Server response without token:', result);
                 btn.disabled = false;
             }
         } catch (err) {
+            console.error('[Login] Error:', err.message);
             loginStatus.innerHTML = `<p class="text-cyber-red"><i class="ri-error-warning-line mr-1"></i>${err.message}</p>`;
             btn.disabled = false;
         }
