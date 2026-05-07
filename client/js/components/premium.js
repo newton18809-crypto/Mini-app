@@ -1,4 +1,7 @@
 const PremiumPage = {
+    filterStatus: '',
+    searchId: '',
+
     async render() {
         const content = document.getElementById('content');
         content.innerHTML = `
@@ -37,11 +40,24 @@ const PremiumPage = {
             </div>
 
             <div class="glass-card rounded-2xl p-5 animate-fade-up" style="animation-delay:0.1s">
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
                     <h3 class="font-semibold text-sm">Lista de usuarios premium</h3>
-                    <button onclick="PremiumPage.loadList()" class="btn-ghost text-xs py-1 px-3">
-                        <i class="ri-refresh-line mr-1"></i>Refrescar
-                    </button>
+                    <div class="flex flex-wrap gap-2">
+                        <div class="relative">
+                            <i class="ri-search-line absolute left-2.5 top-1/2 -translate-y-1/2 text-dark-300 text-xs"></i>
+                            <input type="text" id="premium-search" class="input-glass text-xs py-1.5 pl-8 pr-3 w-40" placeholder="Buscar ID..."
+                                oninput="PremiumPage.onSearchId(this.value)">
+                        </div>
+                        <select id="premium-filter" class="input-glass text-xs py-1.5 px-2 w-28" onchange="PremiumPage.onFilterStatus(this.value)">
+                            <option value="">Todos</option>
+                            <option value="active">Activos</option>
+                            <option value="permanent">Permanentes</option>
+                            <option value="expired">Expirados</option>
+                        </select>
+                        <button onclick="PremiumPage.loadList()" class="btn-ghost text-xs py-1.5 px-3">
+                            <i class="ri-refresh-line"></i>
+                        </button>
+                    </div>
                 </div>
                 <div class="overflow-x-auto rounded-xl border border-white/5">
                     <table class="data-table">
@@ -79,6 +95,19 @@ const PremiumPage = {
         } catch {}
     },
 
+    onSearchId(val) {
+        clearTimeout(this._searchTimer);
+        this._searchTimer = setTimeout(() => {
+            this.searchId = val.trim();
+            this.loadList();
+        }, 300);
+    },
+
+    onFilterStatus(val) {
+        this.filterStatus = val;
+        this.loadList();
+    },
+
     async loadList() {
         try {
             const data = await API.premiumList();
@@ -89,7 +118,20 @@ const PremiumPage = {
                 return;
             }
 
-            const sorted = data.users.sort((a, b) => {
+            let filtered = data.users;
+            if (this.filterStatus) {
+                filtered = filtered.filter(u => u.status === this.filterStatus);
+            }
+            if (this.searchId) {
+                filtered = filtered.filter(u => u.id.includes(this.searchId));
+            }
+
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-dark-300 py-8">Sin resultados</td></tr>';
+                return;
+            }
+
+            const sorted = filtered.sort((a, b) => {
                 const order = { permanent: 0, active: 1, expired: 2, invalid: 3 };
                 return (order[a.status] || 9) - (order[b.status] || 9);
             });
@@ -209,7 +251,8 @@ const PremiumPage = {
 
     onWsUpdate(type, data) {
         if (type === 'premium_list' && data.users) {
-            // Auto-refresh list
+            this.loadList();
+            this.loadStats();
         }
     },
 };
