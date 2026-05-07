@@ -59,6 +59,7 @@ const API = {
 
     // Auth
     login(initData) { return this.request('/auth/login', { method: 'POST', body: JSON.stringify({ initData }) }); },
+    loginWithUser(user) { return this.request('/auth/login', { method: 'POST', body: JSON.stringify({ user }) }); },
     devLogin() { return this.request('/auth/dev-login', { method: 'POST', body: '{}' }); },
 
     // Dashboard

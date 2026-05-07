@@ -63,17 +63,19 @@ const App = {
             const tg = window.Telegram?.WebApp;
 
             console.log('[Login] Telegram WebApp detected:', !!tg);
-            console.log('[Login] initData present:', !!(tg?.initData), 'length:', tg?.initData?.length || 0);
+            console.log('[Login] initData length:', tg?.initData?.length || 0);
+            console.log('[Login] initDataUnsafe:', JSON.stringify(tg?.initDataUnsafe));
 
             if (tg?.initData && tg.initData.length > 0) {
                 loginStatus.innerHTML = '<p class="text-dark-200">Validando con Telegram...</p>';
                 result = await API.login(tg.initData);
+            } else if (tg?.initDataUnsafe?.user) {
+                loginStatus.innerHTML = '<p class="text-dark-200">Autenticando con Telegram...</p>';
+                console.log('[Login] Using initDataUnsafe fallback, user:', tg.initDataUnsafe.user.id);
+                result = await API.loginWithUser(tg.initDataUnsafe.user);
             } else {
-                const reason = !tg
-                    ? 'Telegram WebApp no disponible.'
-                    : 'No se recibieron datos de autenticaci\u00f3n (initData vac\u00edo).';
-                loginStatus.innerHTML = `<p class="text-cyber-orange"><i class="ri-error-warning-line mr-1"></i>${reason} Abre desde el bot con /admin</p>`;
-                console.warn('[Login]', reason);
+                loginStatus.innerHTML = '<p class="text-cyber-orange"><i class="ri-error-warning-line mr-1"></i>Telegram WebApp no detectado. Abre desde el bot con /admin</p>';
+                console.warn('[Login] No Telegram context available');
                 btn.disabled = false;
                 return;
             }

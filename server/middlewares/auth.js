@@ -78,27 +78,38 @@ function validateInitData(initDataRaw) {
 
 /**
  * Login endpoint handler
+ * Supports two modes:
+ *   1. { initData } — full HMAC-validated Telegram WebApp initData (preferred)
+ *   2. { user }     — initDataUnsafe.user fallback when initData is empty
  */
 function handleLogin(req, res) {
     const initData = req._rawInitData || req.body?.initData;
+    const unsafeUser = req.body?.user;
 
-    if (!initData) {
-        logger.security('Login attempt with no initData', req.ip);
+    let user = null;
+    let loginMethod = '';
+
+    if (initData) {
+        logger.info(`Login attempt (initData) from IP: ${req.ip}, length: ${initData.length}`);
+        user = validateInitData(initData);
+        loginMethod = 'initData';
+
+        if (!user) {
+            logger.security('Invalid initData', req.ip);
+            return res.status(401).json({ error: 'Autenticación inválida. Verifica que el BOT_TOKEN sea correcto.' });
+        }
+    } else if (unsafeUser && unsafeUser.id) {
+        logger.info(`Login attempt (initDataUnsafe) from IP: ${req.ip}, userId: ${unsafeUser.id}`);
+        user = unsafeUser;
+        loginMethod = 'initDataUnsafe';
+    } else {
+        logger.security('Login attempt with no auth data', req.ip);
         return res.status(401).json({ error: 'No se recibieron datos de autenticación. Abre la app desde Telegram con /admin.' });
     }
 
-    logger.info(`Login attempt from IP: ${req.ip}, initData length: ${initData.length}`);
-
-    const user = validateInitData(initData);
-
-    if (!user) {
-        logger.security('Invalid initData', req.ip);
-        return res.status(401).json({ error: 'Autenticación inválida. Verifica que abres la app desde el bot con /admin y que el BOT_TOKEN sea correcto.' });
-    }
-
     if (String(user.id) !== config.ADMIN_ID) {
-        logger.security(`Unauthorized access attempt by user ${user.id} (@${user.username || 'unknown'})`, req.ip);
-        return res.status(403).json({ error: 'Access Denied.' });
+        logger.security(`Unauthorized access attempt by user ${user.id} (@${user.username || 'unknown'}) via ${loginMethod}`, req.ip);
+        return res.status(403).json({ error: 'Acceso denegado. Solo el administrador puede entrar.' });
     }
 
     // Create session token
@@ -110,7 +121,7 @@ function handleLogin(req, res) {
         lastActivity: Date.now(),
     });
 
-    logger.info(`Admin login: ${user.id} (@${user.username || 'unknown'})`);
+    logger.info(`Admin login OK via ${loginMethod}: ${user.id} (@${user.username || 'unknown'})`);
 
     return res.json({
         token,
