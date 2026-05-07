@@ -1,0 +1,26 @@
+{
+  "name": "chocoplus-admin-panel",
+  "version": "1.0.0",
+  "description": "Mini App Admin Premium para ChocoPlus Bot",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "pm2:start": "pm2 start ecosystem.config.js",
+    "pm2:stop": "pm2 stop chocoplus-admin",
+    "pm2:restart": "pm2 restart chocoplus-admin",
+    "pm2:logs": "pm2 logs chocoplus-admin"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^8.0.0",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

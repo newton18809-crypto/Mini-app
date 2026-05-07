@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ChocoPlus Admin</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        dark: { 50:'#f8fafc',100:'#e2e8f0',200:'#94a3b8',300:'#64748b',400:'#475569',500:'#334155',600:'#1e293b',700:'#0f172a',800:'#0a0f1a',900:'#050810' },
+                        accent: { DEFAULT:'#8b5cf6', light:'#a78bfa', dark:'#7c3aed', glow:'rgba(139,92,246,0.3)' },
+                        cyber: { blue:'#06b6d4', pink:'#ec4899', green:'#10b981', orange:'#f59e0b', red:'#ef4444' },
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s ease-in-out infinite',
+                        'slide-in': 'slideIn 0.3s ease-out',
+                        'fade-up': 'fadeUp 0.4s ease-out',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        slideIn: { '0%': { transform: 'translateX(-20px)', opacity: '0' }, '100%': { transform: 'translateX(0)', opacity: '1' } },
+                        fadeUp: { '0%': { transform: 'translateY(10px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } },
+                        glow: { '0%': { boxShadow: '0 0 5px rgba(139,92,246,0.2)' }, '100%': { boxShadow: '0 0 20px rgba(139,92,246,0.4)' } },
+                    },
+                },
+            },
+        };
+    </script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-dark-900 text-white font-sans antialiased overflow-hidden h-screen">
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-dark-900">
+        <div class="absolute inset-0 overflow-hidden">
+            <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl animate-pulse-slow"></div>
+            <div class="absolute bottom-1/4 right-1/4 w-80 h-80 bg-cyber-blue/10 rounded-full blur-3xl animate-pulse-slow" style="animation-delay:1s"></div>
+        </div>
+        <div class="relative glass-card p-8 rounded-2xl max-w-md w-full mx-4 text-center animate-fade-up">
+            <div class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-accent to-cyber-pink flex items-center justify-center shadow-lg shadow-accent/30">
+                <i class="ri-shield-keyhole-line text-3xl text-white"></i>
+            </div>
+            <h1 class="text-2xl font-bold mb-2 bg-gradient-to-r from-accent-light to-cyber-blue bg-clip-text text-transparent">ChocoPlus Admin</h1>
+            <p class="text-dark-200 text-sm mb-6">Panel de control exclusivo</p>
+            <div id="login-status" class="mb-4 text-sm"></div>
+            <button id="btn-login" onclick="App.login()" class="w-full py-3 px-6 bg-gradient-to-r from-accent to-accent-dark rounded-xl font-semibold text-white hover:shadow-lg hover:shadow-accent/30 transition-all duration-300 active:scale-95">
+                <i class="ri-telegram-line mr-2"></i>Iniciar Sesión
+            </button>
+            <p class="text-dark-300 text-xs mt-4">Solo acceso administrativo</p>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="app" class="hidden h-screen flex">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar-glass w-64 h-full flex flex-col border-r border-white/5 transition-all duration-300 z-40 shrink-0">
+            <!-- Logo -->
+            <div class="p-5 border-b border-white/5">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent to-cyber-pink flex items-center justify-center shadow-lg shadow-accent/20">
+                        <i class="ri-dashboard-3-line text-lg"></i>
+                    </div>
+                    <div class="sidebar-text">
+                        <h2 class="font-bold text-sm">ChocoPlus</h2>
+                        <p class="text-[10px] text-dark-200">Admin Panel v1.0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="flex-1 p-3 space-y-1 overflow-y-auto scrollbar-thin">
+                <button onclick="App.navigate('dashboard')" data-page="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 text-dark-200 hover:text-white hover:bg-white/5">
+                    <i class="ri-dashboard-line text-lg"></i><span class="sidebar-text">Dashboard</span>
+                </button>
+                <button onclick="App.navigate('users')" data-page="users" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 text-dark-200 hover:text-white hover:bg-white/5">
+                    <i class="ri-group-line text-lg"></i><span class="sidebar-text">Usuarios</span>
+                </button>
+                <button onclick="App.navigate('premium')" data-page="premium" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 text-dark-200 hover:text-white hover:bg-white/5">
+                    <i class="ri-vip-diamond-line text-lg"></i><span class="sidebar-text">Premium</span>
+                </button>
+                <button onclick="App.navigate('payments')" data-page="payments" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 text-dark-200 hover:text-white hover:bg-white/5">
+                    <i class="ri-money-dollar-circle-line text-lg"></i><span class="sidebar-text">Pagos</span>
+                </button>
+                <button onclick="App.navigate('referrals')" data-page="referrals" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 text-dark-200 hover:text-white hover:bg-white/5">
+                    <i class="ri-gift-line text-lg"></i><span class="sidebar-text">Referidos</span>
+                </button>
+
+                <div class="pt-2 pb-1 px-3"><p class="text-[10px] font-semibold text-dark-300 uppercase tracking-wider sidebar-text">Sistema</p></div>
+
+                <button onclick="App.navigate('system')" data-page="system" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 text-dark-200 hover:text-white hover:bg-white/5">
+                    <i class="ri-server-line text-lg"></i><span class="sidebar-text">Sistema</span>
+                </button>
+                <button onclick="App.navigate('files')" data-page="files" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 text-dark-200 hover:text-white hover:bg-white/5">
+                    <i class="ri-folder-line text-lg"></i><span class="sidebar-text">Archivos</span>
+                </button>
+                <button onclick="App.navigate('analytics')" data-page="analytics" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 text-dark-200 hover:text-white hover:bg-white/5">
+                    <i class="ri-line-chart-line text-lg"></i><span class="sidebar-text">Analytics</span>
+                </button>
+                <button onclick="App.navigate('logs')" data-page="logs" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 text-dark-200 hover:text-white hover:bg-white/5">
+                    <i class="ri-terminal-box-line text-lg"></i><span class="sidebar-text">Logs</span>
+                </button>
+            </nav>
+
+            <!-- Footer -->
+            <div class="p-4 border-t border-white/5">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-cyber-green/20 flex items-center justify-center">
+                        <div class="w-2 h-2 rounded-full bg-cyber-green animate-pulse"></div>
+                    </div>
+                    <div class="sidebar-text">
+                        <p class="text-xs font-medium" id="sidebar-user">Admin</p>
+                        <p class="text-[10px] text-dark-300">Online</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <!-- Top Bar -->
+            <header class="h-14 border-b border-white/5 flex items-center justify-between px-5 shrink-0 bg-dark-800/50 backdrop-blur-xl">
+                <div class="flex items-center gap-3">
+                    <button onclick="App.toggleSidebar()" class="lg:hidden p-2 rounded-lg hover:bg-white/5">
+                        <i class="ri-menu-line text-lg"></i>
+                    </button>
+                    <h1 id="page-title" class="text-sm font-semibold">Dashboard</h1>
+                    <span id="live-badge" class="hidden px-2 py-0.5 text-[10px] font-bold bg-cyber-green/20 text-cyber-green rounded-full animate-pulse">LIVE</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2 text-xs text-dark-200">
+                        <i class="ri-time-line"></i>
+                        <span id="clock"></span>
+                    </div>
+                    <button onclick="App.refresh()" class="p-2 rounded-lg hover:bg-white/5 transition-colors" title="Refresh">
+                        <i class="ri-refresh-line text-lg text-dark-200 hover:text-white"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div id="content" class="flex-1 overflow-y-auto p-5 space-y-5 scrollbar-thin">
+                <!-- Dynamic content loaded here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading" class="hidden fixed inset-0 z-50 bg-dark-900/80 backdrop-blur-sm flex items-center justify-center">
+        <div class="flex flex-col items-center gap-3">
+            <div class="w-10 h-10 border-2 border-accent/30 border-t-accent rounded-full animate-spin"></div>
+            <p class="text-sm text-dark-200">Cargando...</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/utils/toast.js"></script>
+    <script src="js/utils/charts.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/components/dashboard.js"></script>
+    <script src="js/components/users.js"></script>
+    <script src="js/components/premium.js"></script>
+    <script src="js/components/payments.js"></script>
+    <script src="js/components/referrals.js"></script>
+    <script src="js/components/system.js"></script>
+    <script src="js/components/files.js"></script>
+    <script src="js/components/analytics.js"></script>
+    <script src="js/components/logs.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
